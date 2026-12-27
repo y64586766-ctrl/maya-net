@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAYA NET</title>
+<style>
+:root{--c:#0e6b38;--bg:#eef3fb;--card:#fff;--tx:#14213d;--mut:#64748b;--line:#dbe3f0}
+body.dark{--bg:#121214;--card:#202023;--tx:#f1f1f1;--mut:#9a9aa0;--line:#38383d}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:var(--bg);color:var(--tx);min-height:100vh}
+header{background:var(--c);color:#fff;position:sticky;top:0;z-index:2}
+.top{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.top h1{flex:1;font-size:21px;letter-spacing:2px}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
+.ic{font-size:22px}
+nav{display:flex}
+nav button{flex:1;padding:12px 0;opacity:.7;border-bottom:3px solid transparent}
+nav button.on{opacity:1;border-color:#fff;font-weight:700}
+main{padding:16px;max-width:520px;margin:auto}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px}
+#go{display:block;width:100%;padding:26px;border-radius:50px;margin-bottom:12px;background:#219c4d;color:#fff;font-size:20px;font-weight:700}
+#go.run{background:#e0455a}
+.row{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+dialog{border:0;border-radius:16px;padding:20px;width:90%;max-width:420px;margin:auto;background:var(--card);color:var(--tx)}
+dialog::backdrop{background:#0008}
+.link{display:block;margin:14px 0 0 auto;color:var(--c);font-weight:700}
+.stats{display:none;text-align:center}#go.run+.stats{display:flex}.stats div{flex:1}
+small{color:var(--mut);display:block}
+label{display:block;font-size:13px;color:var(--mut);margin-top:10px}
+input,select,textarea{width:100%;font:inherit;padding:11px;margin-top:4px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx)}
+.chk{display:flex;gap:10px;align-items:center;color:var(--tx);font-size:15px}
+.chk input{width:20px;height:20px;margin:0}
+.btn{display:block;width:100%;padding:13px;margin-top:12px;border-radius:12px;background:var(--c);color:#fff;font-weight:700}
+#log{font:13px monospace;white-space:pre-wrap;min-height:220px}
+aside{position:fixed;top:0;bottom:0;left:0;width:260px;background:var(--card);transform:translateX(-100%);transition:.2s;z-index:4}
+aside.on{transform:none}
+aside h2{background:var(--c);color:#fff;padding:34px 18px 16px}
+aside button{display:block;width:100%;text-align:left;padding:15px 18px}
+#shade{position:fixed;inset:0;background:#0007;display:none;z-index:3}#shade.on{display:block}
+#toast{position:fixed;bottom:20px;left:20px;right:20px;background:#111c;color:#fff;border-radius:10px;padding:12px;text-align:center;display:none;z-index:5}
+</style>
+</head>
+<body class="dark">
+<header>
+  <div class="top"><button class="ic" id="menu" aria-label="menu">☰</button><h1>MAYA NET</h1><button class="ic" data-open="settings" aria-label="app color">🎨</button><button class="ic" id="sun" aria-label="day night">☀</button><button class="ic" data-open="files" aria-label="config">📄</button><button class="ic" data-open="more" aria-label="more">⋮</button></div>
+  <nav><button class="on" data-t="home">Home</button><button data-t="logs">Log</button><button data-t="tools">Tools</button><button data-t="help">Help</button></nav>
+</header>
+<main>
+<section id="home" class="on">
+  <button id="go">Start</button>
+  <div class="card stats"><div><b>0 KB/s</b><small>↓ Download</small></div><div><b id="time">00:00:00</b><small>Time</small></div><div><b>0 KB/s</b><small>↑ Upload</small></div></div>
+  <div class="card row" id="modeRow"><div><small>Tunnel Type</small><b id="modeV">SSH</b></div><span>›</span></div>
+  <div class="card">
+    <div class="row" id="sniRow" style="padding-bottom:14px;border-bottom:1px solid var(--line)"><div><small>Server Name Indication (SNI)</small><span id="sniV">example.com</span></div><span>✎</span></div>
+    <div class="row" id="srvRow" style="padding-top:14px"><b>🌐 <span id="srvV">Select server</span></b><span><span style="color:#4cc277">●</span> ›</span></div>
+  </div>
+  <div class="card"><label class="chk"><input type="checkbox" id="dns" checked>DNS (Cloudflare DNS)</label></div>
+  <div class="card" style="text-align:center;padding:28px"><h2>MAYA NET</h2><p id="msg" style="color:var(--mut);white-space:pre-wrap">Your message appears here</p></div>
+</section>
+<section id="servers"><div id="list"></div><button class="btn" id="add">➕ Add current server to list</button></section>
+<section id="logs"><div class="card" id="log">Press Start to see logs here.</div></section>
+<section id="tools">
+  <div class="card"><h3>Config Exporter</h3>
+<label>Config File Name<input id="name" value="maya"></label>
+<label>Export Config</label><label class="chk"><input type="checkbox">SSH</label><label class="chk"><input type="checkbox">V2Ray</label><label class="chk"><input type="checkbox">Hysteria</label><label class="chk"><input type="checkbox">Shadowsocks</label>
+<label>Security / Locking</label><label class="chk"><input type="checkbox">Lock config and prevent editing</label><label class="chk"><input type="checkbox">Lock all options below</label>
+<details><summary>General</summary><label class="chk"><input type="checkbox">Hide server list</label></details>
+<details><summary>Secure Shell (SSH)</summary><label class="chk"><input type="checkbox">Hide SSH host</label><label class="chk"><input type="checkbox">Hide username and password</label></details>
+<details><summary>DNS</summary><label class="chk"><input type="checkbox">Lock DNS</label></details>
+<details><summary>Extra</summary><label class="chk"><input type="checkbox">Mobile data network only</label><label class="chk"><input type="checkbox">Lock Mobile Operator</label><label class="chk"><input type="checkbox">Block rooted device</label><label class="chk"><input type="checkbox">Play Store installation only</label><label class="chk"><input type="checkbox">Device ID lock</label><label class="chk"><input type="checkbox">Disallow torrent</label><label class="chk"><input type="checkbox">Gaming Mode (only games use VPN)</label><label>Set Expiry Date<input type="date" id="exp"></label></details>
+<label>Message / Notes for users (Optional)<textarea id="note"></textarea></label>
+<small>Preview: the file saves server, port, username, message and expiry date. The password is not saved and lock options do not work yet.</small>
+<button class="btn" id="export">Export</button>
+  </div>
+  <div class="card"><h3>Config Import</h3><input type="file" id="import" accept=".maya,.json"></div>
+</section>
+<section id="help"><div class="card"><h3>How to use</h3><p>1. Enter Server Host, Port, Username and Password.<br>2. Tap Start.<br>3. Tap Stop to disconnect.</p></div></section>
+</main>
+<dialog id="need"><h3>Server Settings</h3><p>A server is required before you connect</p><button class="link" id="manual">Set Manually</button><button class="link" id="imp">Import Config</button><button class="link" data-x>Cancel</button></dialog>
+<dialog id="edit"><h3>Server</h3>
+<label>Server Host / IP<input id="host" placeholder="ssh.example.com" autocapitalize="off"></label>
+<label>Port<input id="port" type="number" value="22"></label>
+<label>Username<input id="user" autocapitalize="off"></label>
+<label>Password<input id="pass" type="password"></label>
+<button class="btn" id="save">Save</button></dialog>
+<dialog id="modes"><h3>Tunnel Type</h3><select id="mode"><option>SSH</option><option>V2Ray / VLESS</option><option>Trojan</option><option>Shadowsocks</option></select><button class="btn" data-x>OK</button></dialog>
+<dialog id="settings"><h3>Settings</h3><button class="btn" id="theme">Day / Night mode</button><label>App color<input type="color" id="color" value="#0e6b38"></label><button class="link" data-x>Close</button></dialog>
+<dialog id="files"><button class="btn" data-go="tools" data-x>Import Config</button><button class="btn" data-go="tools" data-x>Export Config</button><button class="link" data-x>Cancel</button></dialog>
+<dialog id="more"><button class="btn" id="clear">Clear Setting / Data</button><button class="link" data-x>Cancel</button></dialog>
+<dialog id="countries"><h3>Select server</h3><div id="clist"></div><button class="link" data-x>Cancel</button></dialog>
+<div id="shade"></div>
+<aside id="side"><h2>MAYA NET<small style="color:#fff">v1.0 preview</small></h2>
+  <button id="ip">👁 Check IP</button><button data-info="Radio Network works only in the APK">📡 Radio Network</button><button data-open="settings">⚙ Settings</button><button data-open="edit">☁ SSH Settings</button><button data-go="servers">🌍 Servers</button><button id="share">🔗 Share</button><button id="did">🆔 Device ID</button><button data-info="Exit works only in the APK">⏏ Exit</button>
+</aside>
+<div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+let timer=null,sec=0,tid;
+function toast(m){$('toast').textContent=m;$('toast').style.display='block';clearTimeout(tid);tid=setTimeout(()=>$('toast').style.display='none',2500)}
+function show(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));drawer(false)}
+function drawer(o){$('side').classList.toggle('on',o);$('shade').classList.toggle('on',o)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+function sync(){$('modeV').textContent=$('mode').value;$('srvV').textContent=country?(countries.find(c=>c[1]===country)[0]+' '+country):($('host').value.trim()?$('host').value.trim()+':'+$('port').value:'Select server');$('sniV').textContent=$('host').value.trim()||'example.com';$('msg').textContent=$('note').value||'Your message appears here'}
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{b.closest('dialog').close();sync();if(b.dataset.go)show(b.dataset.go)});
+$('modeRow').onclick=()=>$('modes').showModal();$('mode').onchange=sync;
+const countries=[['🇩🇪','Germany'],['🇫🇷','France'],['🇬🇧','United Kingdom'],['🇳🇱','Netherlands'],['🇮🇹','Italy'],['🇵🇱','Poland'],['🇺🇸','United States'],['🇸🇬','Singapore'],['🇮🇳','India'],['🇧🇷','Brazil'],['🇪🇬','Egypt']];
+const saved={};let country='';
+$('srvRow').onclick=()=>{const L=$('clist');L.textContent='';
+  countries.forEach(([f,n])=>{const d=document.createElement('div');d.className='row';d.style.padding='12px 0';d.style.borderBottom='1px solid var(--line)';
+    const a=document.createElement('b');a.textContent=f+'  '+n;const b=document.createElement('small');b.textContent=saved[n]?saved[n].host:'not set';d.append(a,b);
+    d.onclick=()=>{country=n;const v=saved[n]||{host:'',port:22,user:'',pass:''};for(const k in v)$(k).value=v[k];$('countries').close();sync();if(!v.host)$('edit').showModal()};L.appendChild(d)});
+  $('countries').showModal()};
+$('manual').onclick=()=>{$('need').close();$('edit').showModal()};
+$('imp').onclick=()=>{$('need').close();show('tools')};
+$('save').onclick=()=>{if(country)saved[country]={host:$('host').value.trim(),port:$('port').value,user:$('user').value,pass:$('pass').value};$('edit').close();sync()};
+$('sniRow').onclick=()=>$('edit').showModal();
+$('note').oninput=()=>sync();
+$('sun').onclick=()=>document.body.classList.toggle('dark');
+$('menu').onclick=()=>drawer(true);$('shade').onclick=()=>drawer(false);
+let servers=[];
+function draw(){const L=$('list');L.textContent='';if(!servers.length){L.innerHTML='<div class="card">No servers yet.</div>';return}
+  servers.forEach(v=>{const d=document.createElement('div');d.className='card row';d.textContent='🌐 '+v.host+':'+v.port;d.onclick=()=>{$('host').value=v.host;$('port').value=v.port;sync();show('home')};L.appendChild(d)})}
+draw();
+$('add').onclick=()=>{if(!$('host').value.trim()){$('edit').showModal();return}servers.push({host:$('host').value.trim(),port:$('port').value});draw()};
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{drawer(false);$(b.dataset.open).showModal()});
+document.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{drawer(false);toast(b.dataset.info)});
+$('color').oninput=e=>document.body.style.setProperty('--c',e.target.value);
+$('clear').onclick=()=>{['host','user','pass','note'].forEach(i=>$(i).value='');$('port').value=22;servers=[];draw();sync();$('more').close();toast('Cleared')};
+$('ip').onclick=async()=>{drawer(false);try{const r=await (await fetch('https://api.ipify.org?format=json')).json();toast('IP: '+r.ip)}catch{toast('Could not get IP')}};
+$('share').onclick=()=>{drawer(false);navigator.share?navigator.share({title:'MAYA NET'}).catch(()=>{}):toast('Sharing is not supported here')};
+$('did').onclick=()=>{drawer(false);toast('Device ID is shown only in the APK')};
+$('theme').onclick=()=>document.body.classList.toggle('dark');
+$('go').onclick=()=>{
+  if(timer){clearInterval(timer);timer=null;sec=0;$('time').textContent='00:00:00';$('go').textContent='Start';$('go').classList.remove('run');$('log').textContent+='\nStopped';return}
+  if(!$('host').value.trim()){$('need').showModal();return}
+  $('go').textContent='Stop';$('go').classList.add('run');
+  $('log').textContent='[Preview] No real connection\n'+$('mode').value+' → '+$('host').value.trim()+':'+$('port').value;
+  timer=setInterval(()=>{sec++;$('time').textContent=new Date(sec*1000).toISOString().slice(11,19)},1000)
+};
+$('export').onclick=()=>{
+  const c={mode:$('mode').value,host:$('host').value,port:$('port').value,user:$('user').value,dns:$('dns').checked,expires:$('exp').value,note:$('note').value};
+  if(window.Android){toast(Android.save(($('name').value||'maya')+'.maya',JSON.stringify(c)));return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(c)],{type:'application/json'}));a.download=($('name').value||'maya')+'.maya';a.click();toast('Exported')
+};
+$('import').onchange=async e=>{
+  try{const c=JSON.parse(await e.target.files[0].text());
+    if(c.expires&&c.expires<new Date().toISOString().slice(0,10)){toast('This config has expired');return}
+    for(const k of ['mode','host','port','user','note'])if(c[k]!=null)$(k).value=c[k];
+    $('dns').checked=!!c.dns;sync();show('home');toast('Imported')
+  }catch{toast('Invalid file')}
+};
+</script>
+</body>
+</html>

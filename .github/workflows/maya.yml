@@ -1,0 +1,35 @@
+name: MAYA NET APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ^1.25
+      - name: Rename to MAYA NET
+        run: |
+          sed -i 's|>NekoBox<|>MAYA NET<|; s|>NekoBox for Android<|>MAYA NET<|' app/src/main/res/values/strings.xml
+          sed -i 's|^PACKAGE_NAME=.*|PACKAGE_NAME=com.mayanet.vpn|' nb4a.properties
+          sed -i 's|android:targetPackage="moe.nb4a"|android:targetPackage="com.mayanet.vpndebug"|' app/src/main/res/xml/shortcuts.xml
+      - name: Install NDK
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;25.0.8775105"
+      - name: Build core
+        run: ./run lib core
+      - name: Build APK
+        run: |
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          ./run init action gradle
+          ./gradlew app:assembleOssDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MAYA-NET
+          path: |
+            app/build/outputs/apk/**/*arm64-v8a*.apk
+            app/build/outputs/apk/**/*armeabi-v7a*.apk
